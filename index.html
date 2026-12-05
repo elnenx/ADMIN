@@ -35,26 +35,22 @@
         </button>
     </div>
 
-    <!-- شاشة تسجيل الدخول -->
+    <!-- شاشة تسجيل الدخول بكلمة مرور مباشرة -->
     <div id="auth-view" class="min-h-screen flex items-center justify-center p-4">
         <div class="bg-card border border-slate-700/60 rounded-3xl p-8 w-full max-w-md shadow-2xl">
             <div class="flex items-center justify-center gap-3 mb-6">
                 <img src="https://res.cloudinary.com/dyhlzplzb/image/upload/v1786664730/1000163758-removebg-preview_bwnpp6.png" class="w-10 h-10 object-contain">
                 <h1 class="text-2xl font-black tracking-wide">VORTX ADMIN</h1>
             </div>
-            <p class="text-slate-400 text-sm text-center mb-6">سجل الدخول بحساب الأدمن لإدارة محتوى الموقع وطلبات العملاء</p>
+            <p class="text-slate-400 text-sm text-center mb-6">أدخل كلمة مرور الأدمن للوصول إلى لوحة التحكم</p>
             <form id="login-form" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-bold mb-1.5 text-slate-300">البريد الإلكتروني</label>
-                    <input type="email" id="login-email" required dir="ltr" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-left focus:outline-none focus:border-primary">
-                </div>
-                <div>
                     <label class="block text-sm font-bold mb-1.5 text-slate-300">كلمة المرور</label>
-                    <input type="password" id="login-password" required dir="ltr" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-left focus:outline-none focus:border-primary">
+                    <input type="password" id="login-password" required dir="ltr" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-left focus:outline-none focus:border-primary">
                 </div>
                 <div id="login-error" class="hidden text-red-400 text-sm font-medium text-center"></div>
                 <button type="submit" id="login-btn" class="w-full bg-primary hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl transition-colors">
-                    تسجيل الدخول
+                    دخول لوحة التحكم
                 </button>
             </form>
         </div>
@@ -100,7 +96,7 @@
                 <button onclick="enableAudioAndNotifications()" id="enable-sound-btn" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 font-bold text-xs transition-colors">
                     <i class="ph ph-speaker-high text-base"></i> تفعيل واختبار جرس التنبيه
                 </button>
-                <div id="admin-email" class="text-xs text-slate-400 truncate px-2 text-center" dir="ltr"></div>
+                <div id="admin-email" class="text-xs text-slate-400 truncate px-2 text-center" dir="ltr">VORTX ADMIN</div>
                 <button onclick="logout()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 font-bold text-sm transition-colors">
                     <i class="ph ph-sign-out text-lg"></i> تسجيل الخروج
                 </button>
@@ -360,6 +356,9 @@
     </div>
 
     <script>
+        // غيّر كلمة المرور هنا لأي باسورد تريده
+        const ADMIN_PASSWORD = 'VORTX2026';
+
         const SUPABASE_URL = 'https://wmnqwuvjfmubfdnygixn.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndtbnF3dXZqZm11YmZkbnlnaXhuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4MzIxNDAsImV4cCI6MjExMDQwODE0MH0.tQ9OVgaYhZowsl9JgqHq1oGQM4Ia_VBRv6PxOdOCr6Y';
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -459,13 +458,13 @@
             }
         }
 
-        // التحقق من الجلسة
-        async function checkAuth() {
-            const { data: { session } } = await sb.auth.getSession();
-            if (session) {
+        // التحقق من الجلسة المحلية بدون Supabase Auth
+        function checkAuth() {
+            const isLoggedIn = localStorage.getItem('vortx_admin_logged_in') === 'true';
+            if (isLoggedIn) {
                 document.getElementById('auth-view').classList.add('hidden');
                 document.getElementById('dashboard-view').classList.remove('hidden');
-                document.getElementById('admin-email').innerText = session.user.email;
+                document.getElementById('admin-email').innerText = 'VORTX ADMIN';
                 loadAllDashboardData();
                 subscribeToRealtimeLeads();
             } else {
@@ -474,24 +473,24 @@
             }
         }
 
-        document.getElementById('login-form').addEventListener('submit', async (e) => {
+        document.getElementById('login-form').addEventListener('submit', (e) => {
             e.preventDefault();
-            const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
             const errEl = document.getElementById('login-error');
             errEl.classList.add('hidden');
 
-            const { error } = await sb.auth.signInWithPassword({ email, password });
-            if (error) {
-                errEl.innerText = 'بيانات الدخول غير صحيحة: ' + error.message;
-                errEl.classList.remove('hidden');
-            } else {
+            if (password === ADMIN_PASSWORD) {
+                localStorage.setItem('vortx_admin_logged_in', 'true');
+                document.getElementById('login-password').value = '';
                 checkAuth();
+            } else {
+                errEl.innerText = 'كلمة المرور غير صحيحة';
+                errEl.classList.remove('hidden');
             }
         });
 
-        async function logout() {
-            await sb.auth.signOut();
+        function logout() {
+            localStorage.removeItem('vortx_admin_logged_in');
             checkAuth();
         }
 
