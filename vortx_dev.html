@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VORTX DEV — لوحة التحكم</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Tajawal', 'sans-serif'] },
+          colors: {
+            primary: '#002df3',
+            primaryLight: '#eef2ff',
+            dark: '#1a243a',
+            surface: '#f3f6fc'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 dark:bg-slate-950 text-dark dark:text-slate-100 transition-colors">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 left-5 z-[120] flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ========================================== -->
+  <!-- AUTH VIEW -->
+  <!-- ========================================== -->
+  <div id="auth-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-blue-50/70 to-white dark:from-slate-900 dark:to-slate-950">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-8 shadow-xl border border-slate-100 dark:border-slate-800">
+      <div class="flex items-center justify-center gap-2.5 mb-6" dir="ltr">
+        <img src="https://res.cloudinary.com/dyhlzplzb/image/upload/v1786664730/1000163758-removebg-preview_bwnpp6.png" alt="VORTX DEV" class="w-10 h-10 object-contain" />
+        <span class="font-black text-2xl tracking-wide text-dark dark:text-white">VORTX DEV</span>
+      </div>
+
+      <h1 class="text-2xl font-black text-center mb-1">لوحة تحكم الإدارة</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400 text-center mb-6">إدارة المشاريع، الخدمات، وطلبات العملاء</p>
+
+      <!-- Auth Tabs -->
+      <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-6">
+        <button type="button" id="tab-login-btn" class="py-2.5 rounded-lg text-sm font-bold bg-white dark:bg-slate-700 text-primary dark:text-white shadow-sm transition">تسجيل الدخول</button>
+        <button type="button" id="tab-signup-btn" class="py-2.5 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 transition">تفعيل حساب مسؤول</button>
+      </div>
+
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-bold mb-1.5">البريد الإلكتروني</label>
+          <input type="email" id="auth-email" required dir="ltr" placeholder="elnenxli1@gmail.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-left focus:outline-none focus:border-primary" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-1.5">كلمة المرور</label>
+          <input type="password" id="auth-password" required dir="ltr" minlength="6" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-left focus:outline-none focus:border-primary" />
+        </div>
+        <div id="auth-error" class="hidden text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl p-3 font-medium"></div>
+        <button type="submit" id="auth-submit-btn" class="w-full py-3.5 rounded-xl bg-primary hover:bg-blue-700 text-white font-bold transition shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2">
+          <span>دخول إلى لوحة التحكم</span>
+          <i class="ph ph-arrow-left text-lg"></i>
+        </button>
+      </form>
+      <p id="auth-hint" class="text-xs text-slate-400 text-center mt-4">مسموح بالدخول للبريد الإلكتروني المعتمد كمسؤول فقط.</p>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- DASHBOARD VIEW -->
+  <!-- ========================================== -->
+  <div id="dashboard-view" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Sidebar -->
+    <aside class="w-full lg:w-68 bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0">
+      <div class="p-5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5" dir="ltr">
+          <img src="https://res.cloudinary.com/dyhlzplzb/image/upload/v1786664730/1000163758-removebg-preview_bwnpp6.png" alt="VORTX DEV" class="w-8 h-8 object-contain" />
+          <span class="font-black text-lg tracking-wide">VORTX ADMIN</span>
+        </div>
+        <button type="button" id="theme-toggle-btn" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-primary transition" title="تغيير المظهر">
+          <i id="theme-icon" class="ph ph-moon text-lg"></i>
+        </button>
+      </div>
+
+      <nav class="p-3 flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" data-tab="overview" class="nav-tab flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm whitespace-nowrap bg-primary text-white shadow-sm">
+          <i class="ph ph-squares-four text-lg"></i>
+          <span>نظرة عامة</span>
+        </button>
+        <button type="button" data-tab="leads" class="nav-tab flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="ph ph-inbox text-lg"></i>
+          <span>طلبات المشاريع</span>
+          <span id="new-leads-badge" class="hidden mr-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button type="button" data-tab="projects" class="nav-tab flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="ph ph-briefcase text-lg"></i>
+          <span>المشاريع</span>
+        </button>
+        <button type="button" data-tab="services" class="nav-tab flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="ph ph-wrench text-lg"></i>
+          <span>الخدمات</span>
+        </button>
+        <button type="button" data-tab="settings" class="nav-tab flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="ph ph-gear text-lg"></i>
+          <span>إعدادات الموقع</span>
+        </button>
+      </nav>
+
+      <div class="hidden lg:flex mt-auto p-4 border-t border-slate-100 dark:border-slate-800 flex-col gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-primaryLight dark:bg-primary/20 text-primary dark:text-blue-400 flex items-center justify-center font-black">V</div>
+          <div class="min-w-0">
+            <p id="admin-name-display" class="text-sm font-bold truncate">مسؤول النظام</p>
+            <p id="admin-email-display" class="text-xs text-slate-500 truncate" dir="ltr"></p>
+          </div>
+        </div>
+        <button type="button" id="logout-btn" class="w-full py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition flex items-center justify-center gap-2">
+          <i class="ph ph-sign-out text-base"></i>
+          <span>تسجيل الخروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-5 lg:p-8 max-w-7xl w-full mx-auto">
+
+      <!-- Top Mobile Logout / Refresh Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <h2 id="page-title" class="text-2xl font-black">نظرة عامة</h2>
+          <p id="page-subtitle" class="text-sm text-slate-500 dark:text-slate-400">ملخص سريع لأداء الموقع والطلبات الواردة</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="refresh-all-btn" class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-bold hover:border-primary transition flex items-center gap-2">
+            <i class="ph ph-arrows-clockwise text-base"></i>
+            <span>تحديث البيانات</span>
+          </button>
+          <button type="button" id="mobile-logout-btn" class="lg:hidden px-3 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-sm font-bold">
+            <i class="ph ph-sign-out text-base"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="tab-panel space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-100 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-bold text-slate-500">إجمالي الطلبات</span>
+              <span class="w-10 h-10 rounded-xl bg-primaryLight dark:bg-primary/20 text-primary flex items-center justify-center"><i class="ph ph-inbox text-xl"></i></span>
+            </div>
+            <p id="stat-total-leads" class="text-3xl font-black">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-100 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-bold text-slate-500">طلبات جديدة</span>
+              <span class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 flex items-center justify-center"><i class="ph ph-sparkle text-xl"></i></span>
+            </div>
+            <p id="stat-new-leads" class="text-3xl font-black">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-100 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-bold text-slate-500">المشاريع المنشورة</span>
+              <span class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center"><i class="ph ph-briefcase text-xl"></i></span>
+            </div>
+            <p id="stat-projects" class="text-3xl font-black">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-100 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-bold text-slate-500">الخدمات النشطة</span>
+              <span class="w-10 h-10 rounded-xl bg-violet-100 dark:bg-violet-900/30 text-violet-600 flex items-center justify-center"><i class="ph ph-wrench text-xl"></i></span>
+            </div>
+            <p id="stat-services" class="text-3xl font-black">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="font-black text-lg">أحدث طلبات المشاريع</h3>
+            <button type="button" id="view-all-leads-btn" class="text-sm font-bold text-primary hover:underline">عرض الكل</button>
+          </div>
+          <div id="recent-leads-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LEADS -->
+      <section id="tab-leads" class="tab-panel hidden space-y-5">
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i class="ph ph-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="leads-search" placeholder="ابحث بالاسم، البريد، الواتساب أو كود الطلب..." class="w-full pr-10 pl-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:border-primary" />
+          </div>
+          <select id="leads-status-filter" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold focus:outline-none focus:border-primary">
+            <option value="all">كل الحالات</option>
+            <option value="new">جديد</option>
+            <option value="reviewing">قيد المراجعة</option>
+            <option value="contacted">تم التواصل</option>
+            <option value="proposal_sent">تم إرسال العرض</option>
+            <option value="won">تم التعاقد</option>
+            <option value="archived">مؤرشف</option>
+          </select>
+        </div>
+
+        <div id="leads-table-container" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 overflow-x-auto shadow-sm">
+          <table class="w-full text-right text-sm">
+            <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 font-bold">
+              <tr>
+                <th class="p-4">الكود</th>
+                <th class="p-4">العميل</th>
+                <th class="p-4">نوع المشروع</th>
+                <th class="p-4">الميزانية والمدة</th>
+                <th class="p-4">الحالة</th>
+                <th class="p-4">التاريخ</th>
+                <th class="p-4">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="leads-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: PROJECTS -->
+      <section id="tab-projects" class="tab-panel hidden space-y-5">
+        <div class="flex justify-end">
+          <button type="button" id="add-project-btn" class="px-5 py-3 rounded-xl bg-primary hover:bg-blue-700 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-blue-500/20">
+            <i class="ph ph-plus text-lg"></i>
+            <span>إضافة مشروع جديد</span>
+          </button>
+        </div>
+        <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- TAB 4: SERVICES -->
+      <section id="tab-services" class="tab-panel hidden space-y-5">
+        <div class="flex justify-end">
+          <button type="button" id="add-service-btn" class="px-5 py-3 rounded-xl bg-primary hover:bg-blue-700 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-blue-500/20">
+            <i class="ph ph-plus text-lg"></i>
+            <span>إضافة خدمة جديدة</span>
+          </button>
+        </div>
+        <div id="services-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- TAB 5: SETTINGS -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <form id="settings-form" class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 shadow-sm space-y-5 max-w-3xl">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold mb-1.5">البريد الإلكتروني للتواصل</label>
+              <input type="email" id="set-contact-email" dir="ltr" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-left focus:outline-none focus:border-primary" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold mb-1.5">رقم الواتساب (بدون +)</label>
+              <input type="text" id="set-contact-whatsapp" dir="ltr" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-left focus:outline-none focus:border-primary" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-bold mb-1.5">رابط Formspree الاحتياطي</label>
+            <input type="url" id="set-formspree" dir="ltr" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-left focus:outline-none focus:border-primary" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold mb-1.5">عنوان الهيرو (عربي - يدعم HTML)</label>
+              <textarea id="set-hero-title-ar" rows="3" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:border-primary"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-bold mb-1.5">عنوان الهيرو (إنجليزي)</label>
+              <textarea id="set-hero-title-en" rows="3" dir="ltr" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-left focus:outline-none focus:border-primary"></textarea>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold mb-1.5">وصف الهيرو (عربي)</label>
+              <textarea id="set-hero-desc-ar" rows="3" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:border-primary"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-bold mb-1.5">وصف الهيرو (إنجليزي)</label>
+              <textarea id="set-hero-desc-en" rows="3" dir="ltr" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-left focus:outline-none focus:border-primary"></textarea>
+            </div>
+          </div>
+          <div class="pt-2">
+            <button type="submit" id="save-settings-btn" class="px-6 py-3 rounded-xl bg-primary hover:bg-blue-700 text-white font-bold text-sm transition shadow-lg shadow-blue-500/20">حفظ الإعدادات</button>
+          </div>
+        </form>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODALS -->
+  <!-- ========================================== -->
+
+  <!-- Lead Details Modal -->
+  <div id="lead-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span id="lead-modal-code" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-primaryLight text-primary"></span>
+          <h3 id="lead-modal-name" class="text-xl font-black mt-1"></h3>
+        </div>
+        <button type="button" data-close-modal="lead-modal" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i class="ph ph-x text-lg"></i></button>
+      </div>
+      <div class="space-y-3 text-sm mb-5">
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl">
+          <div><span class="text-slate-400 block text-xs">نوع المشروع</span><strong id="lead-modal-type"></strong></div>
+          <div><span class="text-slate-400 block text-xs">الميزانية</span><strong id="lead-modal-budget"></strong></div>
+          <div><span class="text-slate-400 block text-xs">الجدول الزمني</span><strong id="lead-modal-timeline"></strong></div>
+          <div><span class="text-slate-400 block text-xs">البريد الإلكتروني</span><strong id="lead-modal-email" dir="ltr" class="block truncate"></strong></div>
+        </div>
+        <div>
+          <span class="text-slate-400 text-xs block mb-1">وصف المشروع</span>
+          <p id="lead-modal-desc" class="bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl leading-relaxed"></p>
+        </div>
+        <div class="flex gap-2">
+          <a id="lead-modal-wa" href="#" target="_blank" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-center flex items-center justify-center gap-2"><i class="ph ph-whatsapp-logo text-lg"></i><span>تواصل واتساب</span></a>
+          <a id="lead-modal-mailto" href="#" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-center flex items-center justify-center gap-2"><i class="ph ph-envelope text-lg"></i><span>إرسال إيميل</span></a>
+        </div>
+      </div>
+      <form id="lead-update-form" class="space-y-3 border-t border-slate-100 dark:border-slate-800 pt-4">
+        <input type="hidden" id="lead-modal-id" />
+        <div>
+          <label class="block text-xs font-bold mb-1">حالة الطلب</label>
+          <select id="lead-modal-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold">
+            <option value="new">جديد</option>
+            <option value="reviewing">قيد المراجعة</option>
+            <option value="contacted">تم التواصل</option>
+            <option value="proposal_sent">تم إرسال العرض</option>
+            <option value="won">تم التعاقد</option>
+            <option value="archived">مؤرشف</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">ملاحظات الإدارة</label>
+          <textarea id="lead-modal-notes" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-primary text-white font-bold text-sm hover:bg-blue-700 transition">حفظ التعديلات</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Project Editor Modal -->
+  <div id="project-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="proj-modal-heading" class="text-xl font-black">إضافة مشروع</h3>
+        <button type="button" data-close-modal="project-modal" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i class="ph ph-x text-lg"></i></button>
+      </div>
+      <form id="project-form" class="space-y-4">
+        <input type="hidden" id="proj-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">العنوان (عربي) *</label>
+            <input type="text" id="proj-title-ar" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">العنوان (إنجليزي) *</label>
+            <input type="text" id="proj-title-en" required dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-left" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">الوصف (عربي)</label>
+            <textarea id="proj-desc-ar" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">الوصف (إنجليزي)</label>
+            <textarea id="proj-desc-en" rows="3" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-left"></textarea>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">رابط الصورة (URL)</label>
+          <input type="url" id="proj-img" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-left" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">رابط المشروع (URL)</label>
+          <input type="url" id="proj-link" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-left" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">الوسوم عربي (مفصولة بفاصلة ,)</label>
+            <input type="text" id="proj-tags-ar" placeholder="متجر إلكتروني, أزياء" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">الوسوم إنجليزي (مفصولة بفاصلة ,)</label>
+            <input type="text" id="proj-tags-en" dir="ltr" placeholder="Online Store, Fashion" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-left" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 items-center">
+          <div>
+            <label class="block text-xs font-bold mb-1">ترتيب العرض</label>
+            <input type="number" id="proj-order" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <label class="flex items-center gap-2.5 pt-5 cursor-pointer font-bold text-sm">
+            <input type="checkbox" id="proj-visible" checked class="w-5 h-5 accent-primary" />
+            <span>ظاهر في الموقع</span>
+          </label>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-primary text-white font-bold text-sm hover:bg-blue-700 transition">حفظ المشروع</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Service Editor Modal -->
+  <div id="service-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="serv-modal-heading" class="text-xl font-black">إضافة خدمة</h3>
+        <button type="button" data-close-modal="service-modal" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i class="ph ph-x text-lg"></i></button>
+      </div>
+      <form id="service-form" class="space-y-4">
+        <input type="hidden" id="serv-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">الرقم (مثلاً 01)</label>
+            <input type="text" id="serv-badge" value="01" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-left" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">أيقونة Phosphor (مثلاً ph-globe)</label>
+            <input type="text" id="serv-icon" value="ph-globe" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-left" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">اسم الخدمة (عربي) *</label>
+            <input type="text" id="serv-title-ar" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">اسم الخدمة (إنجليزي) *</label>
+            <input type="text" id="serv-title-en" required dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-left" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">الوصف (عربي)</label>
+            <textarea id="serv-desc-ar" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">الوصف (إنجليزي)</label>
+            <textarea id="serv-desc-en" rows="3" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-left"></textarea>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 items-center">
+          <div>
+            <label class="block text-xs font-bold mb-1">ترتيب العرض</label>
+            <input type="number" id="serv-order" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <label class="flex items-center gap-2.5 pt-5 cursor-pointer font-bold text-sm">
+            <input type="checkbox" id="serv-visible" checked class="w-5 h-5 accent-primary" />
+            <span>ظاهرة في الموقع</span>
+          </label>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-primary text-white font-bold text-sm hover:bg-blue-700 transition">حفظ الخدمة</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-[110] hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl text-center">
+      <div class="w-14 h-14 rounded-full bg-red-100 dark:bg-red-950/60 text-red-600 flex items-center justify-center mx-auto mb-4">
+        <i class="ph ph-trash text-2xl"></i>
+      </div>
+      <h3 class="text-lg font-black mb-2">تأكيد الحذف</h3>
+      <p id="confirm-message" class="text-sm text-slate-500 mb-6">هل أنت متأكد من حذف هذا العنصر؟ لا يمكن التراجع عن هذا الإجراء.</p>
+      <div class="flex gap-3">
+        <button type="button" data-close-modal="confirm-modal" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">إلغاء</button>
+        <button type="button" id="confirm-delete-btn" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm">نعم، احذف</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://orculkzyvewsylsbctso.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_EW44wlmnzGNQRQc48tNmxg_eXBEjhk3';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const state = {
+      authMode: 'login',
+      user: null,
+      adminProfile: null,
+      leads: [],
+      projects: [],
+      services: [],
+      settings: [],
+      pendingDelete: null,
+      isDark: false
+    };
+
+    const STATUS_LABELS = {
+      new: { text: 'جديد', cls: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300' },
+      reviewing: { text: 'قيد المراجعة', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' },
+      contacted: { text: 'تم التواصل', cls: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300' },
+      proposal_sent: { text: 'تم إرسال العرض', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' },
+      won: { text: 'تم التعاقد', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' },
+      archived: { text: 'مؤرشف', cls: 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400' }
+    };
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-red-600 text-white'
+        : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900';
+      el.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-sm font-bold flex items-center gap-2 transition-opacity duration-300`;
+      el.innerHTML = `<i class="ph ${type === 'error' ? 'ph-warning-circle' : 'ph-check-circle'} text-lg"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+
+    // Theme toggle
+    try {
+      state.isDark = localStorage.getItem('vortx_admin_dark') === '1';
+      document.documentElement.classList.toggle('dark', state.isDark);
+      document.getElementById('theme-icon').className = state.isDark ? 'ph ph-sun text-lg' : 'ph ph-moon text-lg';
+    } catch (_) {}
+
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      state.isDark = !state.isDark;
+      document.documentElement.classList.toggle('dark', state.isDark);
+      document.getElementById('theme-icon').className = state.isDark ? 'ph ph-sun text-lg' : 'ph ph-moon text-lg';
+      try { localStorage.setItem('vortx_admin_dark', state.isDark ? '1' : '0'); } catch (_) {}
+    });
+
+    // Auth mode tabs
+    const tabLoginBtn = document.getElementById('tab-login-btn');
+    const tabSignupBtn = document.getElementById('tab-signup-btn');
+    const authSubmitBtn = document.getElementById('auth-submit-btn');
+
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      document.getElementById('auth-error').classList.add('hidden');
+      if (mode === 'login') {
+        tabLoginBtn.className = 'py-2.5 rounded-lg text-sm font-bold bg-white dark:bg-slate-700 text-primary dark:text-white shadow-sm transition';
+        tabSignupBtn.className = 'py-2.5 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 transition';
+        authSubmitBtn.querySelector('span').textContent = 'دخول إلى لوحة التحكم';
+      } else {
+        tabSignupBtn.className = 'py-2.5 rounded-lg text-sm font-bold bg-white dark:bg-slate-700 text-primary dark:text-white shadow-sm transition';
+        tabLoginBtn.className = 'py-2.5 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 transition';
+        authSubmitBtn.querySelector('span').textContent = 'إنشاء كلمة مرور وتفعيل الحساب';
+      }
+    }
+
+    tabLoginBtn.addEventListener('click', () => setAuthMode('login'));
+    tabSignupBtn.addEventListener('click', () => setAuthMode('signup'));
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const errBox = document.getElementById('auth-error');
+      errBox.classList.add('hidden');
+      authSubmitBtn.disabled = true;
+
+      try {
+        if (state.authMode === 'login') {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          await verifyAdminAndEnter(data.user);
+        } else {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.session) {
+            await verifyAdminAndEnter(data.user);
+            showToast('تم تفعيل حساب المسؤول بنجاح');
+          } else {
+            showToast('تم إرسال رابط تأكيد لبريدك الإلكتروني');
+            setAuthMode('login');
+          }
+        }
+      } catch (err) {
+        errBox.textContent = err.message || 'تعذر تسجيل الدخول، تأكد من البيانات.';
+        errBox.classList.remove('hidden');
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+    });
+
+    async function verifyAdminAndEnter(user) {
+      if (!user) return;
+      const { data: admin, error } = await sb
+        .from('vortx_admins')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (error || !admin) {
+        await sb.auth.signOut();
+        const errBox = document.getElementById('auth-error');
+        errBox.textContent = 'هذا البريد غير مسجل كمسؤول في النظام.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      state.user = user;
+      state.adminProfile = admin;
+      document.getElementById('admin-name-display').textContent = admin.display_name || 'مسؤول النظام';
+      document.getElementById('admin-email-display').textContent = admin.email;
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+      await loadAllData();
+    }
+
+    async function handleLogout() {
+      await sb.auth.signOut();
+      state.user = null;
+      state.adminProfile = null;
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('auth-view').classList.remove('hidden');
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', handleLogout);
+    document.getElementById('mobile-logout-btn').addEventListener('click', handleLogout);
+
+    // Navigation Tabs
+    const TAB_META = {
+      overview: { title: 'نظرة عامة', subtitle: 'ملخص سريع لأداء الموقع والطلبات الواردة' },
+      leads: { title: 'طلبات المشاريع', subtitle: 'متابعة وتحديث حالات طلبات العملاء' },
+      projects: { title: 'المشاريع', subtitle: 'إضافة وتعديل وترتيب مشاريع البورتفوليو' },
+      services: { title: 'الخدمات', subtitle: 'إدارة باقة الخدمات المعروضة في الموقع' },
+      settings: { title: 'إعدادات الموقع', subtitle: 'تحديث بيانات التواصل ونصوص الهيرو' }
+    };
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.className = 'nav-tab flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm whitespace-nowrap bg-primary text-white shadow-sm';
+        } else {
+          btn.className = 'nav-tab flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+        }
+      });
+
+      document.getElementById('page-title').textContent = TAB_META[tabId].title;
+      document.getElementById('page-subtitle').textContent = TAB_META[tabId].subtitle;
+    }
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById('view-all-leads-btn').addEventListener('click', () => switchTab('leads'));
+
+    // Load all data
+    async function loadAllData() {
+      const [leadsRes, projRes, servRes, setRes] = await Promise.all([
+        sb.from('vortx_leads').select('*').order('created_at', { ascending: false }),
+        sb.from('vortx_projects').select('*').order('display_order', { ascending: true }),
+        sb.from('vortx_services').select('*').order('display_order', { ascending: true }),
+        sb.from('vortx_settings').select('*')
+      ]);
+
+      state.leads = leadsRes.data || [];
+      state.projects = projRes.data || [];
+      state.services = servRes.data || [];
+      state.settings = setRes.data || [];
+
+      renderOverview();
+      renderLeads();
+      renderProjects();
+      renderServices();
+      populateSettings();
+    }
+
+    document.getElementById('refresh-all-btn').addEventListener('click', async () => {
+      await loadAllData();
+      showToast('تم تحديث البيانات');
+    });
+
+    function renderOverview() {
+      const newCount = state.leads.filter(l => l.status === 'new').length;
+      document.getElementById('stat-total-leads').textContent = state.leads.length;
+      document.getElementById('stat-new-leads').textContent = newCount;
+      document.getElementById('stat-projects').textContent = state.projects.filter(p => p.is_visible).length;
+      document.getElementById('stat-services').textContent = state.services.filter(s => s.is_visible).length;
+
+      const badge = document.getElementById('new-leads-badge');
+      if (newCount > 0) {
+        badge.textContent = newCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const recentContainer = document.getElementById('recent-leads-list');
+      if (state.leads.length === 0) {
+        recentContainer.innerHTML = '<p class="p-6 text-center text-sm text-slate-400">لا توجد طلبات مشاريع حتى الآن.</p>';
+        return;
+      }
+
+      recentContainer.innerHTML = state.leads.slice(0, 5).map(lead => {
+        const st = STATUS_LABELS[lead.status] || STATUS_LABELS.new;
+        return `
+          <div class="p-4 flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer" data-open-lead="${lead.id}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-primary">${lead.lead_code || ''}</span>
+                <span class="font-bold truncate">${lead.name}</span>
+              </div>
+              <p class="text-xs text-slate-500 truncate mt-0.5">${lead.project_type} • ${lead.budget || 'ميزانية غير محددة'}</p>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 ${st.cls}">${st.text}</span>
+          </div>
+        `;
+      }).join('');
+
+      recentContainer.querySelectorAll('[data-open-lead]').forEach(el => {
+        el.addEventListener('click', () => openLeadModal(el.dataset.openLead));
+      });
+    }
+
+    function renderLeads() {
+      const q = document.getElementById('leads-search').value.trim().toLowerCase();
+      const filter = document.getElementById('leads-status-filter').value;
+      const tbody = document.getElementById('leads-tbody');
+
+      const filtered = state.leads.filter(l => {
+        const matchesStatus = filter === 'all' || l.status === filter;
+        const matchesQuery = !q ||
+          (l.name || '').toLowerCase().includes(q) ||
+          (l.email || '').toLowerCase().includes(q) ||
+          (l.whatsapp || '').toLowerCase().includes(q) ||
+          (l.lead_code || '').toLowerCase().includes(q);
+        return matchesStatus && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-slate-400">لا توجد نتائج مطابقة.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(lead => {
+        const st = STATUS_LABELS[lead.status] || STATUS_LABELS.new;
+        const dateStr = new Date(lead.created_at).toLocaleDateString('ar-EG');
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="p-4 font-bold text-primary whitespace-nowrap">${lead.lead_code || '-'}</td>
+            <td class="p-4">
+              <div class="font-bold">${lead.name}</div>
+              <div class="text-xs text-slate-500" dir="ltr">${lead.whatsapp}</div>
+            </td>
+            <td class="p-4 font-medium">${lead.project_type}</td>
+            <td class="p-4 text-xs">
+              <div class="font-bold">${lead.budget || '-'}</div>
+              <div class="text-slate-500">${lead.timeline || '-'}</div>
+            </td>
+            <td class="p-4"><span class="text-xs font-bold px-2.5 py-1 rounded-lg ${st.cls}">${st.text}</span></td>
+            <td class="p-4 text-xs text-slate-500 whitespace-nowrap">${dateStr}</td>
+            <td class="p-4 whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                <button type="button" data-open-lead="${lead.id}" class="px-3 py-1.5 rounded-lg bg-primaryLight dark:bg-primary/20 text-primary text-xs font-bold">عرض</button>
+                <button type="button" data-del-lead="${lead.id}" class="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"><i class="ph ph-trash text-base"></i></button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-open-lead]').forEach(b => {
+        b.addEventListener('click', () => openLeadModal(b.dataset.openLead));
+      });
+      tbody.querySelectorAll('[data-del-lead]').forEach(b => {
+        b.addEventListener('click', () => askDelete('lead', b.dataset.delLead, 'هل تريد حذف هذا الطلب نهائياً؟'));
+      });
+    }
+
+    document.getElementById('leads-search').addEventListener('input', renderLeads);
+    document.getElementById('leads-status-filter').addEventListener('change', renderLeads);
+
+    function openLeadModal(id) {
+      const lead = state.leads.find(l => l.id === id);
+      if (!lead) return;
+      document.getElementById('lead-modal-id').value = lead.id;
+      document.getElementById('lead-modal-code').textContent = lead.lead_code || 'طلب جديد';
+      document.getElementById('lead-modal-name').textContent = lead.name;
+      document.getElementById('lead-modal-type').textContent = lead.project_type;
+      document.getElementById('lead-modal-budget').textContent = lead.budget || '-';
+      document.getElementById('lead-modal-timeline').textContent = lead.timeline || '-';
+      document.getElementById('lead-modal-email').textContent = lead.email;
+      document.getElementById('lead-modal-desc').textContent = lead.project_description;
+      document.getElementById('lead-modal-status').value = lead.status;
+      document.getElementById('lead-modal-notes').value = lead.admin_notes || '';
+
+      const cleanWa = (lead.whatsapp || '').replace(/[^0-9]/g, '');
+      document.getElementById('lead-modal-wa').href = `https://wa.me/${cleanWa}`;
+      document.getElementById('lead-modal-mailto').href = `mailto:${lead.email}`;
+      openModal('lead-modal');
+    }
+
+    document.getElementById('lead-update-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('lead-modal-id').value;
+      const status = document.getElementById('lead-modal-status').value;
+      const admin_notes = document.getElementById('lead-modal-notes').value;
+
+      const { error } = await sb.from('vortx_leads').update({ status, admin_notes }).eq('id', id);
+      if (error) {
+        showToast(error.message, 'error');
+        return;
+      }
+      closeModal('lead-modal');
+      showToast('تم تحديث حالة الطلب');
+      await loadAllData();
+    });
+
+    // Projects CRUD
+    function renderProjects() {
+      const grid = document.getElementById('projects-grid');
+      if (state.projects.length === 0) {
+        grid.innerHTML = '<p class="col-span-full text-center text-slate-400 py-10">لا توجد مشاريع مضافة.</p>';
+        return;
+      }
+
+      grid.innerHTML = state.projects.map(p => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col">
+          <div class="h-40 bg-slate-100 dark:bg-slate-800 relative">
+            ${p.img ? `<img src="${p.img}" alt="${p.title_ar}" class="w-full h-full object-cover" />` : ''}
+            <span class="absolute top-3 left-3 text-xs font-bold px-2.5 py-1 rounded-lg ${p.is_visible ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white'}">${p.is_visible ? 'ظاهر' : 'مخفي'}</span>
+          </div>
+          <div class="p-5 flex-1 flex flex-col">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <h3 class="font-black text-base">${p.title_ar}</h3>
+              <span class="text-xs text-slate-400 font-bold">#${p.display_order}</span>
+            </div>
+            <p class="text-xs text-slate-500 line-clamp-2 mb-4 flex-1">${p.desc_ar}</p>
+            <div class="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <button type="button" data-edit-proj="${p.id}" class="flex-1 py-2 rounded-xl bg-primaryLight dark:bg-primary/20 text-primary text-xs font-bold">تعديل</button>
+              <button type="button" data-del-proj="${p.id}" class="p-2 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"><i class="ph ph-trash text-base"></i></button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('[data-edit-proj]').forEach(b => {
+        b.addEventListener('click', () => openProjectEditor(b.dataset.editProj));
+      });
+      grid.querySelectorAll('[data-del-proj]').forEach(b => {
+        b.addEventListener('click', () => askDelete('project', b.dataset.delProj, 'هل تريد حذف هذا المشروع؟'));
+      });
+    }
+
+    function openProjectEditor(id = null) {
+      const p = id ? state.projects.find(x => x.id === id) : null;
+      document.getElementById('proj-modal-heading').textContent = p ? 'تعديل المشروع' : 'إضافة مشروع جديد';
+      document.getElementById('proj-id').value = p ? p.id : '';
+      document.getElementById('proj-title-ar').value = p ? p.title_ar : '';
+      document.getElementById('proj-title-en').value = p ? p.title_en : '';
+      document.getElementById('proj-desc-ar').value = p ? p.desc_ar : '';
+      document.getElementById('proj-desc-en').value = p ? p.desc_en : '';
+      document.getElementById('proj-img').value = p ? p.img : '';
+      document.getElementById('proj-link').value = p ? p.link : '';
+      document.getElementById('proj-tags-ar').value = p ? (p.tags_ar || []).join(', ') : '';
+      document.getElementById('proj-tags-en').value = p ? (p.tags_en || []).join(', ') : '';
+      document.getElementById('proj-order').value = p ? p.display_order : state.projects.length + 1;
+      document.getElementById('proj-visible').checked = p ? p.is_visible : true;
+      openModal('project-modal');
+    }
+
+    document.getElementById('add-project-btn').addEventListener('click', () => openProjectEditor(null));
+
+    document.getElementById('project-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('proj-id').value;
+      const payload = {
+        title_ar: document.getElementById('proj-title-ar').value.trim(),
+        title_en: document.getElementById('proj-title-en').value.trim(),
+        desc_ar: document.getElementById('proj-desc-ar').value.trim(),
+        desc_en: document.getElementById('proj-desc-en').value.trim(),
+        img: document.getElementById('proj-img').value.trim(),
+        link: document.getElementById('proj-link').value.trim(),
+        tags_ar: document.getElementById('proj-tags-ar').value.split(',').map(s => s.trim()).filter(Boolean),
+        tags_en: document.getElementById('proj-tags-en').value.split(',').map(s => s.trim()).filter(Boolean),
+        display_order: parseInt(document.getElementById('proj-order').value || '0', 10),
+        is_visible: document.getElementById('proj-visible').checked
+      };
+
+      const res = id
+        ? await sb.from('vortx_projects').update(payload).eq('id', id)
+        : await sb.from('vortx_projects').insert([payload]);
+
+      if (res.error) {
+        showToast(res.error.message, 'error');
+        return;
+      }
+      closeModal('project-modal');
+      showToast(id ? 'تم تحديث المشروع' : 'تمت إضافة المشروع');
+      await loadAllData();
+    });
+
+    // Services CRUD
+    function renderServices() {
+      const grid = document.getElementById('services-grid');
+      if (state.services.length === 0) {
+        grid.innerHTML = '<p class="col-span-full text-center text-slate-400 py-10">لا توجد خدمات مضافة.</p>';
+        return;
+      }
+
+      grid.innerHTML = state.services.map(s => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-primaryLight dark:bg-primary/20 text-primary flex items-center justify-center">
+              <i class="ph ${s.icon} text-2xl"></i>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded-md ${s.is_visible ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${s.is_visible ? 'نشطة' : 'مخفية'}</span>
+              <span class="text-sm font-black text-slate-400">${s.number_badge}</span>
+            </div>
+          </div>
+          <h3 class="font-black text-base mb-1">${s.title_ar}</h3>
+          <p class="text-xs text-slate-500 mb-4 flex-1">${s.desc_ar}</p>
+          <div class="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" data-edit-serv="${s.id}" class="flex-1 py-2 rounded-xl bg-primaryLight dark:bg-primary/20 text-primary text-xs font-bold">تعديل</button>
+            <button type="button" data-del-serv="${s.id}" class="p-2 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"><i class="ph ph-trash text-base"></i></button>
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('[data-edit-serv]').forEach(b => {
+        b.addEventListener('click', () => openServiceEditor(b.dataset.editServ));
+      });
+      grid.querySelectorAll('[data-del-serv]').forEach(b => {
+        b.addEventListener('click', () => askDelete('service', b.dataset.delServ, 'هل تريد حذف هذه الخدمة؟'));
+      });
+    }
+
+    function openServiceEditor(id = null) {
+      const s = id ? state.services.find(x => x.id === id) : null;
+      document.getElementById('serv-modal-heading').textContent = s ? 'تعديل الخدمة' : 'إضافة خدمة جديدة';
+      document.getElementById('serv-id').value = s ? s.id : '';
+      document.getElementById('serv-badge').value = s ? s.number_badge : String(state.services.length + 1).padStart(2, '0');
+      document.getElementById('serv-icon').value = s ? s.icon : 'ph-globe';
+      document.getElementById('serv-title-ar').value = s ? s.title_ar : '';
+      document.getElementById('serv-title-en').value = s ? s.title_en : '';
+      document.getElementById('serv-desc-ar').value = s ? s.desc_ar : '';
+      document.getElementById('serv-desc-en').value = s ? s.desc_en : '';
+      document.getElementById('serv-order').value = s ? s.display_order : state.services.length + 1;
+      document.getElementById('serv-visible').checked = s ? s.is_visible : true;
+      openModal('service-modal');
+    }
+
+    document.getElementById('add-service-btn').addEventListener('click', () => openServiceEditor(null));
+
+    document.getElementById('service-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('serv-id').value;
+      const payload = {
+        number_badge: document.getElementById('serv-badge').value.trim(),
+        icon: document.getElementById('serv-icon').value.trim(),
+        title_ar: document.getElementById('serv-title-ar').value.trim(),
+        title_en: document.getElementById('serv-title-en').value.trim(),
+        desc_ar: document.getElementById('serv-desc-ar').value.trim(),
+        desc_en: document.getElementById('serv-desc-en').value.trim(),
+        display_order: parseInt(document.getElementById('serv-order').value || '0', 10),
+        is_visible: document.getElementById('serv-visible').checked
+      };
+
+      const res = id
+        ? await sb.from('vortx_services').update(payload).eq('id', id)
+        : await sb.from('vortx_services').insert([payload]);
+
+      if (res.error) {
+        showToast(res.error.message, 'error');
+        return;
+      }
+      closeModal('service-modal');
+      showToast(id ? 'تم تحديث الخدمة' : 'تمت إضافة الخدمة');
+      await loadAllData();
+    });
+
+    // Settings
+    function populateSettings() {
+      const map = {};
+      state.settings.forEach(item => { map[item.key] = item; });
+      document.getElementById('set-contact-email').value = map.contact_email?.value_ar || '';
+      document.getElementById('set-contact-whatsapp').value = map.contact_whatsapp?.value_ar || '';
+      document.getElementById('set-formspree').value = map.formspree_endpoint?.value_ar || '';
+      document.getElementById('set-hero-title-ar').value = map.hero_title?.value_ar || '';
+      document.getElementById('set-hero-title-en').value = map.hero_title?.value_en || '';
+      document.getElementById('set-hero-desc-ar').value = map.hero_desc?.value_ar || '';
+      document.getElementById('set-hero-desc-en').value = map.hero_desc?.value_en || '';
+    }
+
+    document.getElementById('settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const updates = [
+        { key: 'contact_email', value_ar: document.getElementById('set-contact-email').value.trim(), value_en: document.getElementById('set-contact-email').value.trim() },
+        { key: 'contact_whatsapp', value_ar: document.getElementById('set-contact-whatsapp').value.trim(), value_en: document.getElementById('set-contact-whatsapp').value.trim() },
+        { key: 'formspree_endpoint', value_ar: document.getElementById('set-formspree').value.trim(), value_en: document.getElementById('set-formspree').value.trim() },
+        { key: 'hero_title', value_ar: document.getElementById('set-hero-title-ar').value, value_en: document.getElementById('set-hero-title-en').value },
+        { key: 'hero_desc', value_ar: document.getElementById('set-hero-desc-ar').value, value_en: document.getElementById('set-hero-desc-en').value }
+      ];
+
+      const { error } = await sb.from('vortx_settings').upsert(updates, { onConflict: 'key' });
+      if (error) {
+        showToast(error.message, 'error');
+        return;
+      }
+      showToast('تم حفظ إعدادات الموقع بنجاح');
+      await loadAllData();
+    });
+
+    // Delete Confirmation
+    function askDelete(type, id, message) {
+      state.pendingDelete = { type, id };
+      document.getElementById('confirm-message').textContent = message;
+      openModal('confirm-modal');
+    }
+
+    document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+      if (!state.pendingDelete) return;
+      const { type, id } = state.pendingDelete;
+      const table = type === 'lead' ? 'vortx_leads' : type === 'project' ? 'vortx_projects' : 'vortx_services';
+      const { error } = await sb.from(table).delete().eq('id', id);
+      closeModal('confirm-modal');
+      state.pendingDelete = null;
+      if (error) {
+        showToast(error.message, 'error');
+        return;
+      }
+      showToast('تم الحذف بنجاح');
+      await loadAllData();
+    });
+
+    // Init session check
+    (async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) {
+        await verifyAdminAndEnter(session.user);
+      }
+    })();
+  </script>
+</body>
+</html>
